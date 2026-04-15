@@ -1,0 +1,327 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="سنتر البراعم">
+    <title>سنتر البراعم - المنصة التعليمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // إعدادات Firebase
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'baraem-app-v1';
+
+        let user = null;
+        let xp = 0;
+
+        // المصادقة وجلب النقاط
+        onAuthStateChanged(auth, async (u) => {
+            if (u) {
+                user = u;
+                const userDoc = doc(db, 'artifacts', appId, 'users', user.uid, 'progress', 'score');
+                onSnapshot(userDoc, (docSnap) => {
+                    if (docSnap.exists()) {
+                        xp = docSnap.data().xp || 0;
+                        document.querySelectorAll('.xp-count').forEach(el => el.innerText = xp);
+                    }
+                }, (err) => console.error("Firestore Error:", err));
+            } else {
+                try {
+                    await signInAnonymously(auth);
+                } catch (e) {
+                    console.error("Auth Error:", e);
+                }
+            }
+        });
+
+        // إضافة نقاط للطفل
+        window.addXP = async (n) => {
+            if (!user) return;
+            xp += n;
+            const userDoc = doc(db, 'artifacts', appId, 'users', user.uid, 'progress', 'score');
+            await setDoc(userDoc, { xp: xp }, { merge: true });
+        };
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background-color: #f0fdf4; user-select: none; touch-action: none; overflow-x: hidden; }
+        .baraem-header { background: linear-gradient(180deg, #16a34a 0%, #22c55e 100%); }
+        .section-card { transition: all 0.2s; border-bottom: 6px solid #166534; transform: translateZ(0); }
+        .section-card:active { transform: translateY(4px); border-bottom-width: 0; }
+        .canvas-box { background: white; border: 10px solid #4ade80; border-radius: 40px; position: relative; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden; touch-action: none; }
+        .guide-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #f1f5f9; font-weight: 900; pointer-events: none; opacity: 0.9; z-index: 1; line-height: 1; }
+        #canvas { position: relative; z-index: 2; cursor: crosshair; touch-action: none; }
+        .balloon { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 900; cursor: pointer; transition: transform 0.1s; box-shadow: inset -5px -10px 15px rgba(0,0,0,0.2); }
+        .input-underline { border-bottom: 6px solid #22c55e; font-size: 50px; text-align: center; outline: none; background: transparent; width: 100%; font-family: 'Cairo', sans-serif; }
+        .math-op-btn { transition: all 0.2s; border: 3px solid transparent; }
+        .math-op-btn.active { border-color: #16a34a; background-color: #dcfce7; transform: scale(1.05); }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- شريط العناوين -->
+    <nav class="baraem-header text-white p-4 shadow-lg sticky top-0 z-[100] rounded-b-[40px]">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <img src="1774635817210.png" class="w-12 h-12 rounded-xl border border-white bg-white" alt="لوجو">
+                <div class="flex flex-col">
+                    <span class="font-black text-lg leading-none">سنتر البراعم</span>
+                    <span class="text-[10px] opacity-80">تطبيق التعليم الحر</span>
+                </div>
+            </div>
+            <div class="bg-yellow-400 text-green-900 px-4 py-1 rounded-full font-black flex items-center gap-2 shadow-inner">
+                ⭐ <span class="xp-count">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-md mx-auto p-4 space-y-8">
+
+        <!-- الصفحة الرئيسية -->
+        <div id="home-view" class="space-y-6">
+            <div class="rounded-[40px] overflow-hidden shadow-2xl border-4 border-white">
+                <img src="٢٠٢٦٠٤١٥_١٠٤٧٠٦.png" class="w-full h-auto" alt="صورة ترحيبية">
+            </div>
+
+            <!-- أقسام الرسم -->
+            <div class="space-y-3">
+                <h3 class="font-black text-green-800 flex items-center gap-2 mr-2">✏️ تعلم الكتابة:</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="nav('draw', 'ar-l')" class="section-card bg-white p-5 rounded-3xl shadow-sm border-green-600">
+                        <span class="text-4xl block">أ ب ج</span>
+                        <span class="text-xs font-bold text-green-700">حروف عربي</span>
+                    </button>
+                    <button onclick="nav('draw', 'ar-w')" class="section-card bg-white p-5 rounded-3xl shadow-sm border-emerald-600">
+                        <span class="text-4xl block">🦁</span>
+                        <span class="text-xs font-bold text-emerald-700">كلمات عربي</span>
+                    </button>
+                    <button onclick="nav('draw', 'en-l')" class="section-card bg-white p-5 rounded-3xl shadow-sm border-blue-600">
+                        <span class="text-4xl block">A B C</span>
+                        <span class="text-xs font-bold text-blue-700">English Letters</span>
+                    </button>
+                    <button onclick="nav('draw', 'en-w')" class="section-card bg-white p-5 rounded-3xl shadow-sm border-sky-600">
+                        <span class="text-4xl block">🍎</span>
+                        <span class="text-xs font-bold text-sky-700">English Words</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- أقسام التسميع والحساب -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="nav('dict', 'ar')" class="section-card bg-yellow-50 p-6 rounded-3xl shadow-sm border-yellow-500">
+                    <span class="text-4xl block">👂</span>
+                    <span class="text-xs font-bold text-yellow-800">تسميع عربي</span>
+                </button>
+                <button onclick="nav('math')" class="section-card bg-orange-50 p-6 rounded-3xl shadow-sm border-orange-500">
+                    <span class="text-4xl block">🧮</span>
+                    <span class="text-xs font-bold text-orange-700">الحساب المطور</span>
+                </button>
+            </div>
+
+            <!-- الملاهي -->
+            <button onclick="nav('fun')" class="w-full section-card bg-purple-50 p-6 rounded-3xl shadow-sm border-purple-500">
+                <span class="text-4xl block">🎈</span>
+                <span class="text-xs font-bold text-purple-700">ملاهي البراعم</span>
+            </button>
+        </div>
+
+        <!-- واجهة الرسم -->
+        <div id="draw-view" class="hidden space-y-4 pt-2 text-center">
+            <div class="flex justify-between items-center bg-white p-3 rounded-2xl shadow-sm border-2 border-green-100">
+                <button onclick="home()" class="bg-red-500 text-white w-10 h-10 rounded-xl shadow-md font-bold">🏠</button>
+                <h2 id="draw-title" class="font-black text-green-800 text-sm">تتبع الحروف</h2>
+                <button onclick="nextItem()" class="bg-green-600 text-white px-4 py-2 rounded-xl font-bold shadow-md">التالي</button>
+            </div>
+            <div class="canvas-box mx-auto" id="canvas-wrap">
+                <div id="dotted-txt" class="guide-text">أ</div>
+                <canvas id="canvas"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="clearC()" class="bg-white py-4 rounded-2xl font-black shadow-sm border-2 border-gray-100 text-sm">مسح 🧹</button>
+                <button onclick="spk()" class="bg-blue-500 text-white py-4 rounded-2xl font-black shadow-md text-sm">نطق 🔊</button>
+            </div>
+        </div>
+
+        <!-- واجهة الحساب -->
+        <div id="math-view" class="hidden pt-6 text-center space-y-6">
+            <div class="flex justify-center gap-2 bg-white p-4 rounded-3xl shadow-sm border-2 border-orange-100 overflow-x-auto">
+                <button onclick="setOp('plus')" id="op-plus" class="math-op-btn active bg-gray-50 px-4 py-2 rounded-xl font-bold">PLUS ➕</button>
+                <button onclick="setOp('minus')" id="op-minus" class="math-op-btn bg-gray-50 px-4 py-2 rounded-xl font-bold">MINUS ➖</button>
+                <button onclick="setOp('times')" id="op-times" class="math-op-btn bg-gray-50 px-4 py-2 rounded-xl font-bold">TIMES ✖️</button>
+            </div>
+            <div class="bg-white p-8 rounded-[50px] shadow-xl border-4 border-orange-400 relative">
+                <button onclick="home()" class="absolute -top-3 -right-3 bg-red-500 text-white w-10 h-10 rounded-full font-bold shadow-lg">X</button>
+                <div id="math-q" class="text-6xl font-black mb-10 text-gray-800">1 + 1</div>
+                <div id="math-opts" class="grid grid-cols-2 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- واجهة الملاهي -->
+        <div id="fun-view" class="hidden h-[70vh] bg-blue-50 rounded-[50px] border-4 border-white shadow-inner relative overflow-hidden">
+            <div class="absolute top-4 left-4 z-20 bg-white/90 p-2 px-4 rounded-full font-black border-2 border-green-500 shadow-md">
+                فجر: <span id="ball-target" class="text-red-500 text-2xl">أ</span>
+            </div>
+            <button onclick="home()" class="absolute top-4 right-4 z-20 bg-red-500 text-white w-10 h-10 rounded-full shadow-lg">X</button>
+            <div id="game-area" class="w-full h-full relative z-10"></div>
+        </div>
+
+        <!-- واجهة التسميع -->
+        <div id="dict-view" class="hidden pt-6 text-center">
+            <div class="bg-white p-10 rounded-[50px] shadow-xl border-4 border-yellow-400 relative">
+                <button onclick="home()" class="absolute -top-3 -right-3 bg-red-500 text-white w-10 h-10 rounded-full font-bold shadow-lg">X</button>
+                <button onclick="repeat()" class="bg-blue-500 text-white p-10 rounded-full shadow-lg mb-8 animate-bounce">
+                    <span class="text-6xl">🔊</span>
+                </button>
+                <input type="text" id="dict-in" class="input-underline mb-4" placeholder="..." autocomplete="off">
+                <p id="dict-msg" class="h-6 font-bold"></p>
+                <button onclick="checkD()" class="w-full mt-6 bg-green-600 text-white py-5 rounded-3xl font-black text-2xl shadow-lg">تحقق ✅</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- نافذة النجاح -->
+    <div id="win-m" class="fixed inset-0 bg-black/60 flex items-center justify-center hidden z-[200] p-4">
+        <div class="bg-white p-10 rounded-[50px] text-center shadow-2xl scale-0 transition-transform duration-300 w-full max-w-xs" id="win-c">
+            <div class="text-8xl mb-4">🌟</div>
+            <h3 class="text-3xl font-black text-green-600 mb-2">ممتاز!</h3>
+            <p id="win-t" class="text-gray-500 font-bold mb-8">أنت بطل حقيقي</p>
+            <button onclick="closeWin()" class="w-full bg-green-600 text-white py-4 rounded-3xl font-black text-xl shadow-lg active:scale-95 transition-transform">استمرار 🚀</button>
+        </div>
+    </div>
+
+    <script>
+        const lib = {
+            'ar-l': "أبتثجحخدذرزسشصضطظعغفقكلمنهوي".split(""),
+            'en-l': "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
+            'ar-w': ["أسد", "بطة", "قطة", "جمل", "دب", "شمس", "قمر", "موز", "نحلة", "كتاب"],
+            'en-w': ["APPLE", "BOY", "CAT", "DOG", "EGG", "FISH", "GIRL", "HAND", "ICE", "JUMP"],
+            'ar-dict': ["أسد", "بطة", "قطة", "كلب", "بيت", "شمس", "قمر", "موز", "تمر", "جمل"],
+            'en-dict': ["CAT", "DOG", "SUN", "MOON", "BOOK", "PEN", "FISH", "BOY", "GIRL", "EGG"]
+        };
+
+        let mode = '', idx = 0, target = '', drawing = false, gameOn = false, mathOp = 'plus';
+        const cvs = document.getElementById('canvas'), ctx = cvs.getContext('2d');
+
+        function resize() {
+            const wrap = document.getElementById('canvas-wrap');
+            const s = Math.min(window.innerWidth - 60, 400);
+            cvs.width = s; cvs.height = s;
+            wrap.style.width = s + 'px';
+            wrap.style.height = s + 'px';
+        }
+        window.onresize = resize; resize();
+
+        function home() { gameOn = false; document.querySelectorAll('main > div').forEach(d => d.classList.add('hidden')); document.getElementById('home-view').classList.remove('hidden'); }
+
+        function nav(t, sub) {
+            document.querySelectorAll('main > div').forEach(d => d.classList.add('hidden'));
+            mode = sub || t; idx = 0;
+            if(t === 'draw') { document.getElementById('draw-view').classList.remove('hidden'); loadD(); }
+            if(t === 'dict') { document.getElementById('dict-view').classList.remove('hidden'); loadDict(); }
+            if(t === 'math') { document.getElementById('math-view').classList.remove('hidden'); loadMath(); }
+            if(t === 'fun') { document.getElementById('fun-view').classList.remove('hidden'); gameOn = true; loadFun(); }
+        }
+
+        // الرسم (إصلاح الإحداثيات)
+        function getXY(e) {
+            const rect = cvs.getBoundingClientRect();
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: cx - rect.left, y: cy - rect.top };
+        }
+        function startDrawing(e) { drawing = true; draw(e); }
+        function stopDrawing() { drawing = false; ctx.beginPath(); }
+        function draw(e) {
+            if (!drawing) return;
+            const p = getXY(e);
+            ctx.lineWidth = mode.includes('-w') ? 12 : 22;
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+        }
+        cvs.addEventListener('mousedown', startDrawing); cvs.addEventListener('mousemove', draw); cvs.addEventListener('mouseup', stopDrawing);
+        cvs.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, {passive: false});
+        cvs.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, {passive: false});
+        cvs.addEventListener('touchend', stopDrawing);
+
+        function loadD() {
+            clearC();
+            const val = lib[mode][idx];
+            const overlay = document.getElementById('dotted-txt');
+            overlay.innerText = val;
+            overlay.style.fontSize = (cvs.width * (mode.includes('-w') ? 0.35 : 0.75)) + 'px';
+            speak(val, mode.startsWith('en') ? 'en-US' : 'ar-SA');
+        }
+        function nextItem() { idx = (idx + 1) % lib[mode].length; window.addXP(5); loadD(); }
+        function clearC() { ctx.clearRect(0, 0, cvs.width, cvs.height); }
+        function spk() { speak(lib[mode][idx], mode.startsWith('en') ? 'en-US' : 'ar-SA'); }
+
+        // الحساب
+        function setOp(op) { mathOp = op; document.querySelectorAll('.math-op-btn').forEach(b => b.classList.remove('active')); document.getElementById('op-' + op).classList.add('active'); loadMath(); }
+        function loadMath() {
+            let n1, n2, ans, s;
+            if(mathOp === 'plus') { n1 = Math.floor(Math.random()*15); n2 = Math.floor(Math.random()*15); ans = n1+n2; s = '+'; }
+            else if(mathOp === 'minus') { n1 = Math.floor(Math.random()*20)+5; n2 = Math.floor(Math.random()*n1); ans = n1-n2; s = '-'; }
+            else { n1 = Math.floor(Math.random()*10); n2 = Math.floor(Math.random()*5); ans = n1*n2; s = '×'; }
+            document.getElementById('math-q').innerText = `${n1} ${s} ${n2}`;
+            let os = [...new Set([ans, ans+1, ans-1, Math.floor(Math.random()*30)])].sort(()=>Math.random()-0.5).slice(0,4);
+            const container = document.getElementById('math-opts'); container.innerHTML = '';
+            os.forEach(v => {
+                const b = document.createElement('button');
+                b.className = "bg-white p-6 rounded-3xl text-4xl font-black border-4 border-orange-100 shadow-sm active:scale-90";
+                b.innerText = v;
+                b.onclick = () => { if(v===ans) { window.addXP(15); showWin("بطل الحساب! +15", "math"); } else speak("حاول ثانية", "ar-SA"); };
+                container.appendChild(b);
+            });
+        }
+
+        // الملاهي
+        function loadFun() {
+            const area = document.getElementById('game-area'); area.innerHTML = '';
+            const t = lib['ar-l'][Math.floor(Math.random()*28)];
+            document.getElementById('ball-target').innerText = t;
+            const spawn = () => {
+                if(!gameOn) return;
+                const b = document.createElement('div');
+                const char = Math.random()>0.3?lib['ar-l'][Math.floor(Math.random()*28)]:t;
+                b.className = "balloon"; b.innerText = char;
+                const sz = 80 + Math.random()*30;
+                b.style.cssText = `width:${sz}px; height:${sz*1.2}px; font-size:${sz*0.4}px; background:hsl(${Math.random()*360},70%,60%); left:${Math.random()*(area.offsetWidth-sz)}px; bottom:-150px; position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; cursor:pointer;`;
+                area.appendChild(b);
+                let p = -150;
+                const spd = 2 + Math.random()*2;
+                const anim = setInterval(()=>{
+                    if(!gameOn) { clearInterval(anim); b.remove(); return; }
+                    p += spd; b.style.bottom = p + 'px';
+                    if(p > area.offsetHeight) { clearInterval(anim); b.remove(); }
+                }, 20);
+                const pop = (e) => { e.stopPropagation(); if(char===t) { window.addXP(10); speak("رائع", "ar-SA"); clearInterval(anim); b.remove(); loadFun(); } else { b.style.opacity = '0.5'; } };
+                b.addEventListener('mousedown', pop); b.addEventListener('touchstart', (e)=>{e.preventDefault(); pop(e);});
+            }
+            setInterval(() => { if(gameOn && area.children.length < 5) spawn(); }, 1500);
+        }
+
+        // التسميع
+        function loadDict() { const list = lib[mode+'-dict']; target = list[Math.floor(Math.random()*list.length)]; document.getElementById('dict-in').value = ""; document.getElementById('dict-msg').innerText = ""; repeat(); }
+        function repeat() { speak(target, mode==='en'?'en-US':'ar-SA'); }
+        function checkD() { if(document.getElementById('dict-in').value.trim().toUpperCase() === target.toUpperCase()) { window.addXP(20); showWin("إملاء صحيح +20", "dict"); } else { document.getElementById('dict-msg').innerText = "خطأ ❌"; speak("حاول ثانية", "ar-SA"); } }
+
+        // أدوات
+        function speak(t, l) { const u = new SpeechSynthesisUtterance(t); u.lang = l; u.rate = 0.8; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }
+        function showWin(m, type) { document.getElementById('win-t').innerText = m; document.getElementById('win-m').classList.remove('hidden'); setTimeout(()=>document.getElementById('win-c').classList.add('scale-100'), 10); window.lastType = type; }
+        function closeWin() { document.getElementById('win-c').classList.remove('scale-100'); setTimeout(() => { document.getElementById('win-m').classList.add('hidden'); if(window.lastType==='dict') loadDict(); if(window.lastType==='math') loadMath(); }, 300); }
+    </script>
+</body>
+</html>
+
+```
